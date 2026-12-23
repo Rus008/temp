@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Уровни $ — долларовый профиль объёма</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">Уровни <b>$</b></div>
+    <input id="symbol" list="symbols" title="Пара: выберите или впишите, например BNB" autocomplete="off" spellcheck="false">
+    <datalist id="symbols"></datalist>
+    <select id="chartSrc" title="По какой бирже свечи">
+      <option value="binance_fut">Свечи: Binance фьючерсы</option>
+      <option value="binance_spot">Свечи: Binance спот</option>
+      <option value="bybit_fut">Свечи: Bybit фьючерсы</option>
+      <option value="bybit_spot">Свечи: Bybit спот</option>
+    </select>
+    <div class="group" id="tfs"></div>
+    <button id="watchButton">Рынки USDT</button>
+    <button id="gear">Настройки</button>
+    <button id="paintButton" title="Цвета и прозрачность всех элементов графика">Цвета</button>
+    <span class="muted" title="Идентификатор текущей версии интерфейса">Версия: R12</span><span id="status"></span><span id="liveStatus" class="muted"></span>
+  </header>
+  <main>
+    <section id="stage">
+      <nav id="tools" aria-label="Инструменты">
+        <button data-tool="cursor" title="Курсор: выбрать и двигать (Esc)" aria-label="Курсор"><svg viewBox="0 0 20 20"><path d="M5 3l11 8-5 .6 2.8 5-2.2 1.2-2.8-5L5 16z"/></svg></button>
+        <button data-tool="trend" title="Линия тренда (Alt+T)" aria-label="Линия тренда"><svg viewBox="0 0 20 20"><path d="M5.4 14.6l9.2-9.2"/><circle cx="4" cy="16" r="2"/><circle cx="16" cy="4" r="2"/></svg></button>
+        <button data-tool="hline" title="Горизонтальный уровень (Alt+H)" aria-label="Горизонтальный уровень"><svg viewBox="0 0 20 20"><path d="M1.5 10H8m4 0h6.5"/><circle cx="10" cy="10" r="2"/></svg></button>
+        <button data-tool="ray" title="Горизонтальный луч (Alt+J)" aria-label="Горизонтальный луч"><svg viewBox="0 0 20 20"><path d="M6 10h12.5"/><circle cx="4" cy="10" r="2"/></svg></button>
+        <button data-tool="rect" title="Прямоугольник (Alt+R)" aria-label="Прямоугольник"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10" rx="1"/></svg></button>
+        <button data-tool="range" title="Профиль объёма в $: начало и конец диапазона" aria-label="Профиль объёма"><svg viewBox="0 0 20 20"><path d="M3 2.5v15M6 5h8M6 8.5h11.5M6 12h9M6 15.5h4"/></svg></button>
+        <hr>
+        <button data-action="liq" title="Уровни стопов и выносы: показать или скрыть" aria-label="Уровни стопов"><svg viewBox="0 0 20 20"><path d="M11 2L4.500 11H9l-1 7 7-9.500h-4.500z"/></svg></button>
+        <button data-action="bookHeat" title="Объединённая карта видимых заявок" aria-label="Карта заявок"><svg viewBox="0 0 20 20"><path d="M10 2c.5 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500.2 1.500 1 2.300 1.800 2.500C8 7 9 4.500 10 2z"/></svg></button>
+        <hr>
+        <button data-action="delete" title="Удалить выбранное (Delete)" aria-label="Удалить выбранное"><svg viewBox="0 0 20 20"><path d="M3.500 5.500h13M8 5V3h4v2M5.500 5.500l.8 11.500h7.400l.8-11.500M8.500 8.500v5.500M11.500 8.500v5.500"/></svg></button>
+        <button data-action="clear" title="Удалить все рисунки и диапазоны (нажать дважды)" aria-label="Удалить всё"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.500"/><path d="M7 7l6 6M13 7l-6 6"/></svg></button>
+      </nav>
+      <canvas id="chart"></canvas>
+      <div id="overlay"><div id="readout"></div><div id="legend"></div></div>
+      <div id="props" hidden></div>
+      <div id="tip" hidden></div>
+      <div id="hint" hidden></div>
+      <div id="watchlist" hidden>
+        <div class="watch-head"><b>Рынки USDT · за 24 часа</b><button id="watchClose">×</button></div>
+        <div class="watch-filters"><select id="watchExchange"><option value="binance">Binance</option><option value="bybit">Bybit</option></select>
+        <select id="watchMarket"><option value="spot">Спот</option><option value="fut">Фьючерсы</option></select>
+        <input id="watchSearch" placeholder="Поиск монеты" aria-label="Поиск монеты"></div>
+        <div class="watch-filters"><input id="watchMin" type="number" min="0" placeholder="Оборот от USDT" aria-label="Минимальный оборот USDT">
+        <select id="watchDirection"><option value="all">Все изменения</option><option value="up">Рост</option><option value="down">Падение</option></select>
+        <button id="watchRefresh">Обновить</button></div>
+        <div class="watch-filters"><input id="watchPriceMin" type="number" min="0" step="any" placeholder="Цена от" aria-label="Цена от"><input id="watchPriceMax" type="number" min="0" step="any" placeholder="Цена до" aria-label="Цена до"><input id="watchTradesMin" type="number" min="0" step="1" placeholder="Сделок от" aria-label="Сделок от"></div>
+        <div class="watch-filters"><input id="watchChangeMin" type="number" step="any" placeholder="Изменение % от" aria-label="Изменение от"><input id="watchChangeMax" type="number" step="any" placeholder="Изменение % до" aria-label="Изменение до"><label><input id="watchFavOnly" type="checkbox"> Избранное</label></div>
+        <div id="watchStatus" class="muted"></div>
+        <div class="watch-table"><table><thead><tr><th>★</th><th data-sort="symbol">Пара ↕</th><th data-sort="price">Цена ↕</th><th data-sort="change">24ч % ↕</th><th data-sort="volume">Оборот ↕</th><th data-sort="trades">Сделок ↕</th></tr></thead><tbody id="watchRows"></tbody></table></div>
+        <p class="note">Данные с биржи за последние 24 часа. Нажмите заголовок для сортировки; звезда добавляет пару в избранное. «—» означает, что биржа не предоставила показатель. Выбор пары открывает график выбранной биржи и рынка.</p>
+      </div>
+      <div id="settings" hidden>
+        <details open>
+          <summary>Профиль объёма</summary>
+          <label>Что в строках
+            <select id="mode">
+              <option value="split">Покупки и продажи, $</option>
+              <option value="total">Весь объём, $</option>
+              <option value="delta">Дельта, $</option>
+            </select>
+          </label>
+          <label>Строки задаются
+            <select id="rowMode">
+              <option value="count">количеством</option>
+              <option value="usd">высотой в $ цены</option>
+            </select>
+          </label>
+          <label><span id="rowLabel">Количество строк</span><input id="rowValue" type="number" min="0" step="any"></label>
+          <label>Зона стоимости, %<input id="va" type="number" min="1" max="100"></label>
+          <label>Ширина гистограммы, %<input id="width" type="range" min="10" max="100"></label>
+          <label>Сторона
+            <select id="side"><option value="left">слева</option><option value="right">справа</option></select>
+          </label>
+          <label class="check"><input id="values" type="checkbox">Суммы на строках</label>
+          <label class="check"><input id="poc" type="checkbox">POC: уровень с максимальной суммой</label>
+          <label class="check"><input id="vah" type="checkbox">VAH: верх зоны стоимости</label>
+          <label class="check"><input id="val" type="checkbox">VAL: низ зоны стоимости</label>
+          <label class="check"><input id="extend" type="checkbox">Продлить уровни вправо</label>
+        </details>
+        <details open>
+          <summary>Крупные удары по рынку</summary>
+          <label>Крупный удар — это от
+            <select id="big" data-type="num">
+              <option value="50000">$50 тыс</option><option value="100000">$100 тыс</option><option value="250000">$250 тыс</option>
+              <option value="500000">$500 тыс</option><option value="1000000">$1 млн</option><option value="2000000">$2 млн</option><option value="5000000">$5 млн</option>
+            </select>
+          </label>
+          <label class="check"><input id="highlight" type="checkbox">Подсвечивать удары своим цветом</label>
+          <label class="check"><input id="onlyBig" type="checkbox">Фильтр: показывать только удары</label>
+          <label>Фьючерсы Binance
+            <select id="raw" data-type="bool">
+              <option value="false">сжатый архив (быстро)</option>
+              <option value="true">несклеенные сделки (точнее)</option>
+            </select>
+          </label>
+          <p class="note">Удар — всё, что одна сторона исполнила на одной бирже за одну миллисекунду. Несклеенные сделки Binance выкладывает позже и грузятся они дольше. Пока их нет, берётся сжатый архив — об этом будет пометка.</p>
+        </details>
+        <details open>
+          <summary>Уровни стопов и выносы</summary>
+          <label class="check"><input id="liq" type="checkbox">Показывать</label>
+          <label>Таймфрейм уровней
+            <select id="liqTf" data-type="num">
+              <option value="0">как на графике</option><option value="1">1 минута</option><option value="5">5 минут</option><option value="15">15 минут</option>
+              <option value="60">1 час</option><option value="240">4 часа</option><option value="1440">1 день</option>
+            </select>
+          </label>
+          <label>Какие максимумы и минимумы
+            <select id="liqLen" data-type="num">
+              <option value="5">все, даже мелкие</option><option value="10">заметные</option><option value="20">крупные</option><option value="40">только самые крупные</option>
+            </select>
+          </label>
+          <label>Непробитых с каждой стороны
+            <select id="liqCount" data-type="num"><option value="3">3 ближайших</option><option value="5">5 ближайших</option><option value="10">10 ближайших</option><option value="0">все</option></select>
+          </label>
+          <label class="check"><input id="liqSums" type="checkbox">Оценка стопов в $ на уровнях</label>
+          <label class="check"><input id="liqHistory" type="checkbox">Прошлые выносы на истории</label>
+          <label class="check"><input id="liqStrong" type="checkbox">Только сильные выносы</label>
+          <p class="note">Сильный: были равные максимумы или минимумы, объём свечи в 5 раз больше обычного или открытый интерес упал на 0,5% и больше.</p>
+        </details>
+        <details>
+          <summary>Дополнительно: модель по OI (не реальные стопы)</summary>
+          <label class="check"><input id="heat" type="checkbox">Показывать</label>
+          <label>Источник открытого интереса
+            <select id="oiSource"><option value="auto">Авто: OKX → Gate → Bitget</option><option value="chart">Архив графика (Binance)</option><option value="bitget">Bitget USDT Futures</option><option value="gate">Gate USDT Futures</option><option value="okx">OKX USDT Swap</option><option value="bybit">Bybit USDT Futures</option></select>
+          </label>
+          <label>Что на карте
+            <select id="heatMode"><option value="both">стопы и ликвидации</option><option value="stops">стопы за уровнями</option><option value="liq">ликвидации по плечам</option></select>
+          </label>
+          <p class="note">Это оценка, а не данные о реальных заявках. История карты отображается по времени свечей; справа от последней свечи — текущая оценка, не прогноз. Пропуски OI остаются пустыми. OI — с выбранной биржи и только за доступные периоды; источники не суммируются. Gate пересчитывается по текущему множителю контракта. Если дельта свечи неизвестна, модель предполагает 50/50.
+            Считается, что половина ставит стоп за ближайшим максимумом или минимумом (до 0,35% дальше), половина держит до ликвидации с плечом 10–100.
+            Чем ярче, тем больше позиций. Когда цена проходит зону, та гаснет. Таймфрейм и размер уровней — из раздела выше.</p>
+        </details>
+        <details>
+          <summary>Инструменты рисования</summary>
+          <p class="note">Вид новых рисунков. Уже нарисованные меняются по клику на них. Ctrl при построении притягивает точку к цене свечи.</p>
+          <div id="toolStyles"></div>
+        </details>
+        <details open id="colorSection">
+          <summary>Цвета и прозрачность</summary>
+          <p class="note">Ползунок — непрозрачность. 0% — на графике не видно.</p>
+          <div id="colors"></div>
+          <label class="check"><input id="legendOn" type="checkbox">Расшифровка цветов на графике</label>
+          <button id="resetColors">Вернуть цвета и прозрачность по умолчанию</button>
+        </details>
+      </div>
+    </section>
+    <aside>
+      <div class="note">Объединены видимые лимитные заявки доступных спотовых и фьючерсных USDT-рынков. Скрытые стоп-ордера биржи обычно не раскрывают.</div>
+      <div hidden><select id="oiSourceQuick"><option value="auto">Авто</option><option value="chart">Архив</option><option value="bitget">Bitget</option><option value="gate">Gate</option><option value="okx">OKX</option><option value="bybit">Bybit</option></select></div>
+      <details open id="bookPanel"><summary>Объединённая карта стаканов</summary>
+        <label class="check"><input type="checkbox" id="bookOn"> Показывать заявки на графике и за уровнями</label>
+        <label>Зона за уровнем <select id="bookBand"><option value="0.1">0,1%</option><option value="0.35">0,35%</option><option value="1">1%</option><option value="2" selected>2%</option></select></label>
+        <label>Скопление от, USDT <input id="bookMin" type="number" min="1" step="10000" value="100000"></label>
+        <div id="bookStatus" class="muted">Подключаю…</div>
+        <details><summary>Охват и глубина по рынкам</summary><div id="bookVenues"></div></details>
+        <details><summary>Заявки за уровнями</summary><div id="bookLevels"></div></details>
+        <p class="note">Цифра рядом с отметкой — сумма USDT в ценовой ячейке; наведите на неё для цены и списка рынков. На графике — только скопления видимых заявок не меньше порога в выбранной зоне за уровнями; это суммы по ценовым ячейкам, а не отдельные ордера и не стопы. Метки стакана — текущий снимок, не историческая реконструкция. Историческая карта по OI — модель, а не реальные заявки. Источники стаканов получены не одновременно; отсутствие глубины не означает ноль.</p>
+      </details>
+      <details id="liquidationPanel"><summary>Опубликованные ликвидации · сводка источников</summary>
+        <input id="liquidationMarks" type="checkbox" hidden>
+        <div id="liquidationStatus" class="muted">Подключаю источники…</div><div id="liquidationTable"></div>
+        <p class="note">Bitget, HTX и Gate: ограниченные REST-истории. Binance, Bybit и OKX: поток с момента открытия страницы; при обрыве возможны пропуски. Цены и правила публикации различаются, суммы не являются полным рынком. MEXC: публичный поток в приложении ещё не подключён; Kraken/Coinbase здесь подключены как спот, не как фьючерсы.</p>
+      </details>
+      <div style="margin:8px 0"><button id="clearModel">Скрыть модель и отметки выносов</button><p class="note">Данные не удаляются; настройки можно вернуть в разделе «Настройки».</p></div>
+      <div id="result"></div>
+      <details id="venuePanel"><summary>Площадки с парой · спот USDT</summary>
+        <div id="venueStatus" class="muted">Загружаю…</div><div id="venueTable"></div>
+        <p class="note">Справочно: оборот за 24 часа на каждой площадке, не сделки в выбранном диапазоне. ≈ — приблизительный оборот. Gate спот/фьючерсы (до 30 суток) и Bitget спот/фьючерсы (до 90 суток) доступны в профиле; Kraken и Coinbase спот (до 30 суток) тоже участвуют; MEXC спот доступен за текущие UTC-сутки, фьючерсы — ограниченная недавняя выборка после проверки по свечам; HTX спот и фьючерсы: архивы UTC+8 и частичные недавние REST/WS-данные, проверенные по минутным свечам. Для карты можно выбрать OI Bitget, Gate, OKX или Bybit; биржи не суммируются.</p>
+      </details>
+      <p class="note">Суммы посчитаны по каждой сделке из открытых архивов бирж (пары к USDT). Покупка или продажа — это сторона тейкера, то есть того, кто ударил по рынку.
+        Исторические данные берутся из архивов; текущие сутки пока подключены для Binance спот/фьючерсов, OKX, Gate и Bitget спот/фьючерсов, Kraken, Coinbase и MEXC спот, а также частично HTX и MEXC Futures; с указанным покрытием. Время на графике — ваше местное.</p>
+      <p class="note">«Удар» — это оценка: всё, что одна сторона исполнила на одной бирже за одну миллисекунду. Это может быть одна заявка или много стопов разом. На фьючерсах Binance сжатый архив склеивает сделки по одной цене за срок до 0,1 с и завышает удары — в настройках можно взять несклеенные.</p>
+      <p class="note">Где стоят чужие стопы, биржи не показывают. Уровни и тепловая карта — оценка того, где стопы обычно копятся. Что там произошло на самом деле, видно по сделкам за уровнем и покрытию открытого интереса выбранного источника.</p>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+  <script src="draw.js"></script>
+  <script src="liquidity.js"></script>
+  <script src="heat.js"></script>
+  <script src="watchlist.js"></script>
+  <script src="live.js"></script>
+  <script src="venues.js"></script>
+  <script src="derivatives.js"></script>
+  <script src="book_metrics.js"></script>
+  <script src="orderbook.js"></script>
+</body>
+</html>
